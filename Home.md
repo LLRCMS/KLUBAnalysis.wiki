@@ -1,3 +1,3 @@
 # Welcome to the DoubleHiggs wiki!
 
-TodoList
+ * the [[to do list|TodoList]]
