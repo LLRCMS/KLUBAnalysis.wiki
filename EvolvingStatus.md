@@ -8,9 +8,9 @@ For each final state, the same cfg file is always used, so that always the same 
  * no iso relaxing in shapes
  * output put in a subfolder of the corresponding analysis folder
 
-    `evalQCD.exe config/analysis_TauTau.cfg runs`
-    `evalQCD.exe config/analysis_ETau.cfg runs`
-    `evalQCD.exe config/analysis_MuTau.cfg runs`
+    `evalQCD.exe config/analysis_TauTau.cfg  runs`
+    `evalQCD.exe config/analysis_ETau.cfg    runs`
+    `evalQCD.exe config/analysis_MuTau.cfg   runs`
 
 ## the first tests of QCD shape improvement
 
