@@ -6,7 +6,9 @@
  * no iso relaxing in shapes
 
     ```evalQCD.exe config/analysis_TauTau.cfg OK```
+
     ```evalQCD.exe config/analysis_ETau.cfg TBD```
+
     ```evalQCD.exe config/analysis_MuTau.cfg TBD```
 
 ## the first tests of QCD shape improvement
