@@ -36,3 +36,5 @@ For each final state, the same cfg file is always used, so that always the same 
  * to add back a resulting variable in the trees:
 
     `addTMVA.exe config/analysis_TauTau.cfg TauTauKine weights/HTauTauTree_BDTG_TauTauKine.weights.xml`
+    `addTMVA.exe config/analysis_MuTau.cfg  MuTauKine  weights/HMuTauTree_BDTG_TauTauKine.weights.xml`
+    `addTMVA.exe config/analysis_ETau.cfg   ETauKine   weights/HETauTree_BDTG_TauTauKine.weights.xml`
