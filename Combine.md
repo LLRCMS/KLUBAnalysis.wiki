@@ -1,6 +1,6 @@
 To run the statistical analysis:
 
-Set the channels, config file and values of lambda at the bottom of cardMaker.py  
+Set the config file to read at the bottom of cardMaker.py  
 Set the channels and values of lambda at the beginning of makeWS.sh  
 Set the values of lambdas at the beginning of combineResults.sh, plotAsymptotic.C  
 
