@@ -1,13 +1,41 @@
-To run the statistical analysis:
+# Instructions to run the statistical analysis:
 
-Set the config file to read at the bottom of cardMaker.py  
-Set the channels and values of lambda at the beginning of makeWS.sh  
-Set the values of lambdas at the beginning of combineResults.sh, plotAsymptotic.C  
+### General
+If you don't want to use the default `config/analysis_<channel>.cfg` config file, set the config file to read at the bottom of cardMaker.py 
 
-`python cardMaker.py -f <plotterOut> -d <nDim> -l <Lambda>`
+### Simple instructions
+Simply run:
 
-By default the variable and selection used in the cardMaker are read from the analysis config file, but options to override them are available (better to keep in the config, though, so that we keep track of the changes) 
+`./makeEverything.sh`
+
+`root -l plotAsymptotic.C`  
+
+Inside `makeEverything.sh` you can set the following options:
+* OUTSTRING = output folder
+* BASEMUTAU = selection for mutau final state
+* BASETAUTAU = selection for tautau final state
+* VARTAUTAU = discriminating variable for tautau final state
+* VARMUTAU = discriminating variable for tautau final state
+* ALLVARS = variables for the cut table, set to "$VARMUTAU $VARTAUTAU" if you only want the limit
+* ALLSELS = selections for the cut table, set to "$BASEMUTAU $BASETAUTAU" if you only want the limit
+* LAMBDAS = lambda values
+
+### Step-by-step instructions
+**These instructions are overridden by the simple instructions above**
+Set the final states and values of lambda, selections and discriminating variables at the beginning of makeWS.sh  
+
+`python cardMaker.py -f <plotterOut> -l <Lambda> -d <nDim=1> -o <selection> -v <variable> `
+
+If the `-o` and `-v` options are not called, variable and selection used in the cardMaker are the ones specified in the analysis config file. The default number of dimensions is 1.
 
 `./makeWS.sh`  
-`./combineResults.sh` or `./combineResults.sh observed` (to run observed limit)  
+`./combineResults.sh`
+
+###  Plotting macro
+To plot the limit as a function of lambda, set the values of lambdas, selection and discriminating variable at the beginning of plotAsymptotic.C and 
+
 `root -l plotAsymptotic.C`  
+
+If you want to plot the table of limit vs selections and variables, do the same with
+
+`root -l plotCutTable.C`
