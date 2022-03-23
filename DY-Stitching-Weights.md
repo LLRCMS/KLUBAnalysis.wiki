@@ -13,3 +13,5 @@ The weights are computed by ``/scripts/stitchWeightsDY_HT_2016.py`` (https://git
 In the first iteration use only in inclusive sample, i.e. comment all the ``if - elif`` statement and just print the content of each bin (https://github.com/LLRCMS/KLUBAnalysis/blob/3aa88f23ccb17fa287cf8bf22be1b10c0c79e1e6/scripts/stitchWeightsDY_HT_2018.py#L266). This is the largest sample so we want to make the best use of it. Take note of empty bins and add them to ``badInclusiveBins`` (https://github.com/LLRCMS/KLUBAnalysis/blob/3aa88f23ccb17fa287cf8bf22be1b10c0c79e1e6/scripts/stitchWeightsDY_HT_2018.py#L11)
 
 In the subsequent iterations you should add other samples, according to the list of empty bins in the inclusive samples.
+
+The same is done for 2016APV,2017 and 2018.
