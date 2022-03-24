@@ -38,3 +38,5 @@ for each bin choose the sample with the largest fraction
 - Third iteration: define ``goodMCnameBins`` grouping bins with largest fraction in the same sample. Add the ``elif`` statements in the sequence.
 
 The same is done for 2016APV,2017 and 2018.
+
+To check the correctness of the weights produce skimmed ntuples for inclusive (without using the ``-g True`` option that is used to apply stitch weights) and merged DY samples and compare distributions. 
