@@ -14,4 +14,27 @@ In the first iteration use only in inclusive sample, i.e. comment all the ``if -
 
 In the subsequent iterations you should add other samples, according to the list of empty bins in the inclusive samples.
 
+Some code suggestions:
+ - First iteration: 
+
+``if (fractionHistos['inclusive'].GetBinContent(njet+1, nb+1, ht+1) < 1E-6): print ("bad inclusive bin [%i,%i,%i]," % (njet,nb,ht))``
+ 
+ - Second iteration: 
+
+``if nJnBnHT not in badInclusiveBins: fractionXS[njet][nb][ht] = fractionHistos['inclusive'].GetBinContent(njet+1, nb+1, ht+1)``
+
+``else:`` 
+
+``print ("checking bin [%i,%i,%i]," % (njet,nb,ht))``
+
+``for MCname in fractionHistos:`` 
+
+``if (MCname != 'inclusive' and fractionHistos[MCname].GetBinContent(njet+1, nb+1, ht+1) > 0):``
+
+``print (MCname + '- %f' % (fractionHistos[MCname].GetBinContent(njet+1, nb+1, ht+1)))``
+
+for each bin choose the sample with the largest fraction
+
+- Third iteration: define ``goodMCnameBins`` grouping bins with largest fraction in the same sample. Add the ``elif`` statements in the sequence.
+
 The same is done for 2016APV,2017 and 2018.
