@@ -106,33 +106,29 @@ condor_rm -name llrt3condor <username> # cancels all jobs under username
 *** Combine histograms
 
 #+BEGIN_SRC shell
-python scripts/combineFillerOutputs.py --dir <output_folder>
+python scripts/combineFillerOutputs.py --tag <tag>
 # rm outPlotter_*.root 
 #+END_SRC
 
-where '--dir' should be the folder where the previous step stored the output ROOT files.
-This will merge all the ~outPlotter_*.root~ files in a single one and then the python script creates the ~analyzedOutPlotter.root~ file in which the histograms have been analysed for the post-production of the plots.
+where ~--tag~ is the same as the tag used in the previous step. You can use ~--dir~ in case the outputs of the previous step were not stored in the default path.
+
+The above command will merge all the ~outPlotter_*.root~ files in a single one and will then create the ~analyzedOutPlotter.root~ file in which the histograms have been analysed for the post-production of the plots.
 
 *** Final plots
 
 To make the final plots we have to use ~makeFinalPlots.sh~
 
-In ~makeFinalPlots.sh~ we have to specify:
-1. the plotter we want to use (e.g. ~makeFinalPlots_UL2018.py~)
-2. the channel we are considering and we want to plot
-3. the region we are considering
-4. the kind of selection we are using [i.e. baseline, s1b1jresolved, s2b0jresolved, sboostedLL]
-5. call the plotter with all the correct specs for its config    (the variables to be plotted must match the variables that were specified in the ~mainCfg_*.cfg~ and that were produced)
+#+BEGIN_SRC shell
+bash scripts/makeFinalPlots.sh -t <tag> -c <channel>
+#+END_SRC
 
-In the ~makeFinalPlots.py~ we have to be careful and take care of:
-1) the lists of the names of bkg and sgn    histos to be matched with the names of the hosts inside the analyzedOutPlotter.root file → these are to be matched with the names in the lists of sgn and bkg in the mainCfg_*.cfg file (pay particular attention to the ‘others’ bkg because I have created a specific list for them)
-2) the =getHistos()= and =retrieveHistos()= functions because we must ensure that they look for the right names in the right lists (pay particular attention to the ‘others’ bkg because I have created a specific list for them)
+where =-t= points again to the same tag as before, and =-c= (channel) can be "EleTau", "MuTau" or "TauTau". The options =--no-data= or =--no-sig= can be added to remove the corresponding contributions from the final plots. Type =-h= to see all available options.
 
-For both of them check that the directories in which we are going to save are correct and are matching:
-1) in .sh is the line calling the plotter
-2) in .py is the one where we save the file (last lines)
-			
-Launch: ~source scripts/makeFinalPlots.sh~ and enjoy the final plots.
+Some variables are hard-coded, like the kind of selection we are using [i.e. baseline, s1b1jresolved, s2b0jresolved, sboostedLL] and which variables to plot (they match the variables that were specified in the ~mainCfg_*.cfg~).
+
+Many varables are also hard-coded in ~makeFinalPlots.py~.
+
+The plots are copied from their local storage to =https://${EOS_USER}}.web.cern.ch/${EOS_USER}/HH_Plots/${TAG}/${CHANNEL}/${BASELINE}/=. With some minor html/php definitions you will manage to see the plots in your browser.
 
 *** Limits extraction
 
