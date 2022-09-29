@@ -54,12 +54,11 @@ We fill the ~selectionCfg_*.cfg~ with all the selection criteria that are decide
 
 *** Fill main cfg
 
-We fill the ~mainCfg_*.cfg~ file in which we have to tag:
-1) the output folder in which we want the ~outPlotter_*.root~ files to be 
-2) the samples to be included (here we have to use the aliases that have been defined inside the ~samplesCfg_*.cfg~ file, because they will "work together"). The samples to be specified are: data, signal and background
-3) the variables to be plotted (these variables will have to match the variables that we are trying to plot inside the makeFinalPlots.sh) [e.g. =tauH_pt= ]
-4) the selections to be plotted (these selections will have to match the selections that we are trying to plot inside the ~makeFinalPlots.sh/py~) [i.e. baseline, s1b1jresolved, s2b0jresolved, sboostedLL]
-5) in the [pp_QCD] section, the regions to be used for the QCD estimation with the ABCD method are specified 
+We fill the ~mainCfg_*.cfg~ file in which we have to specify:
+1) the samples to be included (here we have to use the aliases defined inside the ~samplesCfg_*.cfg~ file). The samples to be specified are data, signal and background
+2) the variables to be plotted (these variables will have to match the variables that we are trying to plot inside the ~makeFinalPlots.sh~) [e.g. =tauH_pt= ]
+3) the selections to be plotted (these selections will have to match the selections that we are trying to plot inside the ~makeFinalPlots.sh/py~) [i.e. baseline, s1b1jresolved, s2b0jresolved, sboostedLL]
+4) in the =[pp_QCD]= section, the regions to be used for the QCD estimation with the ABCD method
 
 The currently most up-to-date files are:
 - ~config/mainCfg_ETau_UL18.cfg~
@@ -74,16 +73,16 @@ To launch the production of the plots we have to launch the following command (e
 python scripts/submitHistoFiller.py --cfg config/mainCfg_MuTau_UL18.cfg --njobs 20 --tag <tag>
 #+END_SRC
 
-the number of jobs is by default set to 10. The ~--tag~ option can take any value; it is used solely for book keeping. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tends to complete in around 10/15 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
+the number of jobs is by default set to 10. The ~--tag~ option can take any value; it is used solely for book keeping, and it will be used during the plotting step. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tends to complete in around 10/15 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
 
-The command will create a folder under ~/data_CMS/cms/${USER}/HHresonant_hist/<tag>/~ in which the histograms (in ROOT format), logs and copies of used configuration files are stored. To alter the output folder use the ~--outdir~ option. If no errors are present all the logs will end with: 
+The command will create a folder under ~/data_CMS/cms/${USER}/HHresonant_hist/<tag>/~ in which the histograms (in ROOT format), logs and copies of used configuration files are stored. To modify the output folder use the ~--outdir~ option. If no errors are present all the logs will end with: 
 
 #+BEGIN_SRC shell
 @@ ... saving completed, closing output file
 ... exiting
 #+END_SRC
 
-Each job produces a ROOT file containing histograms that must be merged (see next step).
+Each job produces a ROOT file containing histograms that must be merged (see the next step).
 
 **** Check the jobs
 
@@ -96,7 +95,11 @@ condor_q # built-in solution, see manual
 #+END_SRC
 
 this will give a live output of the machine carrying out the jobs. 
-Statuses: R==running, Q==quitted. When a job is quitted it means that something went wrong and the job was aborted and is essentially dead at the moment. we can close it by running:
+Statuses:
+- R: running
+- Q: queueing
+
+If a job has some issue you can kill it with:
 
 #+BEGIN_SRC shell
 condor_rm <code_name_of_job>  # cancel signal job
@@ -116,9 +119,9 @@ The above command will merge all the ~outPlotter_*.root~ files in a single one a
 
 *** Final plots
 
-To make the final plots we have to use ~makeFinalPlots.sh~
+To make the final plots we have to use ~makeFinalPlots.sh~:
 
-#+BEGIN_SRC shell
+#+BEGIN_SRC shell=
 bash scripts/makeFinalPlots.sh -t <tag> -c <channel>
 #+END_SRC
 
