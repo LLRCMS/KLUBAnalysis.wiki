@@ -11,16 +11,28 @@ In the following the workflow is roughly explained with a bit of detail:
 
 *** Prepare Big Ntuples
 + See [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][here]]
++ Outdatet but quicker
++ Uses CRAB and =lxplus=
++ Branch =106X_HH_UL=, use =NtupleProducer/test/= folder
++ Make sure the =isMC= flag is the same in ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~ and ~NtupleProducer/test/analyzer_LLR.py~.
++ Datasets stored under ~NtupleProducer/test/datasets_UL18.txt~
++ Submission outputs store under ~/dpm/in2p3.fr/home/cms/trivcat/store/user/bfontana/HHNtuples_res/~
+**** Crab Submission
++ Run with ~python2 submitAllDatasetOnCrab_LLR.py~
++ [[https://monit-grafana.cern.ch/d/cmsTMGlobal/cms-tasks-monitoring-globalview?orgId=11&var-user=bfontana][Grafana]] (Sign in below with CERN's credentials)
++ =crab submit= / =crab submit -d <folder>= / =crab status=
+
 *** Prepare SKIM NTuples 
 
 To launch the production of skimmed samples we use:
 
 #+BEGIN_SRC shell
-bash scripts/submit_skims_UL18.sh -t <some_tag>
+bash scripts/submit_skims_UL18.sh -t <some_tag> --user bfontana
 #+END_SRC
 
 this calls ~scripts/makeListOnStorage.py~ (input files definition) and ~scripts/skimNtuple.py~ (skimming job submission) per sample.
-The configuration file is ~config/skims_UL18.cfg~ file.
+The configuration file is ~config/skims_UL18.cfg~ file (you may need to change some of its parameters).
+
 One can add the option =-n= to avoid producing input files lists if one is sure they are up-to-date. All options can be inspected with =-h=. One can comment out some samples in the script to avoid skimming over all the samples.
 Two text files are created (unless empty) automatically: ~goodfiles.txt~ and ~badfile.txt~. There the list of "good" or "bad/corrupted" files is stored, defined according to ~scripts/check_outputs.py~ (called within ~scripts/skimNtuple.py~). The list of "good" files is used in subsequent analysis steps. This additional step avoids crashes due to corrupted skimmed files.
 _Note_: Some logic (a simple lock, transparent to the user) was implemented to ensure no race condition happens when jobs write to the same text files.
@@ -53,7 +65,6 @@ We fill the ~selectionCfg_*.cfg~ with all the selection criteria that are decide
 - ~config/selectionCfg_TauTau_UL18_template.cfg~
 
 *** Fill main cfg
-
 We fill the ~mainCfg_*.cfg~ file in which we have to specify:
 1) the samples to be included (here we have to use the aliases defined inside the ~samplesCfg_*.cfg~ file). The samples to be specified are data, signal and background
 2) the variables to be plotted (these variables will have to match the variables that we are trying to plot inside the ~makeFinalPlots.sh~) [e.g. =tauH_pt= ]
@@ -65,12 +76,12 @@ The currently most up-to-date files are:
 - ~config/mainCfg_MuTau_UL18.cfg~
 - ~config/mainCfg_TauTau_UL18.cfg~
   
-*** Plots production
+*** HIstogram production
 
-To launch the production of the plots we have to launch the following command (example):
+To launch the production of the histograms for all channels (example):
 
 #+BEGIN_SRC shell
-python scripts/submitHistoFiller.py --cfg config/mainCfg_MuTau_UL18.cfg --njobs 20 --tag <tag>
+for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18.cfg --njobs 20 --tag <tag>; done
 #+END_SRC
 
 the number of jobs is by default set to 10. The ~--tag~ option can take any value; it is used solely for book keeping, and it will be used during the plotting step. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tends to complete in around 10/15 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
@@ -97,9 +108,9 @@ condor_q # built-in solution, see manual
 this will give a live output of the machine carrying out the jobs. 
 Statuses:
 - R: running
-- Q: queueing
+- Q: queueing (also known as "Idle" state)
 
-If a job has some issue you can kill it with:
+If a job has some issue (for instance, it goes to "Hold" state) you can kill it with:
 
 #+BEGIN_SRC shell
 condor_rm <code_name_of_job>  # cancel signal job
@@ -109,7 +120,7 @@ condor_rm -name llrt3condor <username> # cancels all jobs under username
 *** Combine histograms
 
 #+BEGIN_SRC shell
-python scripts/combineFillerOutputs.py --tag <tag>
+for i in "E" "Mu" "Tau"; do python scripts/combineFillerOutputs.py --tag <tag>; done
 # rm outPlotter_*.root 
 #+END_SRC
 
@@ -121,8 +132,8 @@ The above command will merge all the ~outPlotter_*.root~ files in a single one a
 
 To make the final plots we have to use ~makeFinalPlots.sh~:
 
-#+BEGIN_SRC shell=
-bash scripts/makeFinalPlots.sh -t <tag> -c <channel>
+#+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s baseline --no-sig; done
 #+END_SRC
 
 where =-t= points again to the same tag as before, and =-c= (channel) can be "EleTau", "MuTau" or "TauTau". The options =--no-data= or =--no-sig= can be added to remove the corresponding contributions from the final plots. Type =-h= to see all available options.
@@ -134,6 +145,5 @@ Many varables are also hard-coded in ~makeFinalPlots.py~.
 The plots are copied from their local storage to =https://${EOS_USER}}.web.cern.ch/${EOS_USER}/HH_Plots/${TAG}/${CHANNEL}/${BASELINE}/=. With some minor html/php definitions you will manage to see the plots in your browser.
 
 *** Limits extraction
-
 The limit extraction is obtained via a maximum likelihood fit on the hosts produced at the step #6.
 The most up to date limit extraction is done with the code in the folder limits. For this the documentation is the one on the [[https://github.com/LLRCMS/KLUBAnalysis/tree/VBF_UL][Combine webpage]].
