@@ -77,7 +77,6 @@ The currently most up-to-date files are:
 - ~config/mainCfg_TauTau_UL18.cfg~
   
 *** HIstogram production
-
 To launch the production of the histograms for all channels (example):
 
 #+BEGIN_SRC shell
@@ -129,41 +128,38 @@ where ~--tag~ is the same as the tag used in the previous step. You can use ~--d
 The above command will merge all the ~outPlotter_*.root~ files in a single one and will then create the ~analyzedOutPlotter.root~ file in which the histograms have been analysed for the post-production of the plots.
 
 *** Final plots
-
 To make the final plots we have to use ~makeFinalPlots.sh~:
-
 #+BEGIN_SRC shell
 for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s baseline --no-sig; done
 #+END_SRC
-
 where =-t= points again to the same tag as before, and =-c= (channel) can be "EleTau", "MuTau" or "TauTau". The options =--no-data= or =--no-sig= can be added to remove the corresponding contributions from the final plots. Type =-h= to see all available options.
 
-Some variables are hard-coded, like the kind of selection we are using [i.e. baseline, s1b1jresolved, s2b0jresolved, sboostedLL] and which variables to plot (they match the variables that were specified in the ~mainCfg_*.cfg~).
-
-Many varables are also hard-coded in ~makeFinalPlots.py~.
+Some variables are hard-coded, like which variables to plot (they match the variables that were specified in the ~mainCfg_*.cfg~). Many varables are also hard-coded in ~makeFinalPlots.py~.
 
 The plots are copied from their local storage to =https://${EOS_USER}}.web.cern.ch/${EOS_USER}/HH_Plots/${TAG}/${CHANNEL}/${BASELINE}/=. With some minor html/php definitions you will manage to see the plots in your browser.
-
+mat
 *** Limits extraction with datacards
 The limit extraction is obtained via a maximum likelihood fit. [[https://arxiv.org/abs/1007.1727][This paper]] summarizes well the statistical techniques employed.
 The most up to date limit extraction is done with [[https://github.com/portalesHEP/bbtautau_res_limits][this repository]]. The ~combine~ tool is used; you can find its documentation [[http://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/][here]].
 
-*** 1. ~make_res_cards.sh~
-Calls write_res_card.py, generates the datacards per channel/category/mass point. ABCD regions for QCD estimate generated separately
+**** 1. ~make_res_cards.sh~
+Calls ~write_res_card.py~, generates the datacards per channel/category/mass point. ABCD regions for QCD estimate generated separately.
+#+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do bash make_res_cards.sh -d UL18 -c ${i}Tau -t <tag>; done
+#+END_SRC shell
 
-*** 2. ~make_workspace_res.sh~
+**** 2. ~make_workspace_res.sh~
 Combines ABCD regions datacards, and generates workspaces for each channel/category/mass point
-
-**** 1) ~combine_res_categories.sh~
+***** 1) ~combine_res_categories.sh~
 Combines datacards from the 4 categories, and generates workspaces for each channel/mass point
 
-**** 2) ~combine_res_channels.sh~
+***** 2) ~combine_res_channels.sh~
 Combines datacards from the 3 channels, and generates workspaces for each category/mass point
 
-**** 3) ~combine_res_all.sh~
+***** 3) ~combine_res_all.sh~
 Combines all datacards for the period, and generates workspaces for each mass point
 
-*** 3. ~get_limits_res.sh~
+**** 3. ~get_limits_res.sh~
    Runs combine for asymptotic limits for all channel/category/mass point separately, stores result in a log file for easy limit plotting.
 
-*** 4. ~plotSimple_resMass.py~
+**** 4. ~plotSimple_resMass.py~
