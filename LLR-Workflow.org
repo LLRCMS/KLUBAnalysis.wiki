@@ -169,13 +169,13 @@ bash make_res_cards.sh -d UL18 --channels ETau MuTau TauTau --in_tags 10Feb_ETau
 #+END_SRC shell
 
 **** 2. Generate workspaces
-***** 1) ~make_workspace_res.sh~
+***** ~make_workspace_res.sh~
 Generates workspaces for all possible combinations separately.
 #+BEGIN_SRC shell
 bash make_workspace_res.sh --tag <tag>
 #+END_SRC shell
 
-***** 2) ~combine_res_categories.sh~
+***** ~combine_res_categories.sh~
 Combines datacards from the 4 categories, and generates workspaces for each channel/mass point
 
 #+BEGIN_SRC shell
@@ -183,10 +183,10 @@ Combines datacards from the 4 categories, and generates workspaces for each chan
 bash combine_res_channels.sh --tag <tag> --masses 250 260 --var DNNoutSM_kl_1 --signal ggFRadion --selections s1b1jresolvedInvMcut s2b0jresolvedInvMcut sboostedLLInvMcut
 #+END_SRC shell
 
-***** 3) ~combine_res_channels.sh~
+***** ~combine_res_channels.sh~
 Combines datacards from all 3 channels (generally ETau, MuTau and TauTau), and generates workspaces for each category/mass point. Creates a directory called ~cards_<tag>_CombChan/~.  Supports granular category grouping (useful when defining diHiggs mass categories, for instance) via the =--selprefixes= option; all categories starting with a specific prefix are grouped together (plus grouping across all channels).
 
-***** 4) ~combine_res_all.sh~
+***** ~combine_res_all.sh~
 Combines all datacards for the period, and generates workspaces for each mass point. Creates a directory called ~cards_<tag>_All/~.
 
 **** 3. ~get_limits_res.sh~
