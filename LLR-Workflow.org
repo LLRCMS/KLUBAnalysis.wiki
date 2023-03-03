@@ -136,7 +136,7 @@ The above command will merge all the ~outPlotter_*.root~ files in a single one a
 *** Final plots
 To make the final plots we have to use ~makeFinalPlots.sh~:
 #+BEGIN_SRC shell
-for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s baseline --nodata --nosig; done
+for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s baseline --cfg mainCfg_${i}Tau_UL18.cfg --nodata --nosig; done
 #+END_SRC
 where =-t= points again to the same tag as before, and =-c= (channel) can be "EleTau", "MuTau" or "TauTau". The options =--nodata= or =--nosig= can be added to remove the corresponding contributions from the final plots. Type =-h= to see all available options.
 
