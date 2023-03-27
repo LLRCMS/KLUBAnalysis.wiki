@@ -43,6 +43,10 @@ One can add the option =-n= to avoid producing input files lists if one is sure 
 Two text files are created (unless empty) automatically: ~goodfiles.txt~ and ~badfile.txt~. There the list of "good" or "bad/corrupted" files is stored, defined according to ~scripts/check_outputs.py~ (called within ~scripts/skimNtuple.py~). The list of "good" files is used in subsequent analysis steps. This additional step avoids crashes due to corrupted skimmed files.
 _Note_: Some logic (a simple lock, transparent to the user) was implemented to ensure no race condition happens when jobs write to the same text files.
 
+**** Systematic variations
+Ones needs to run the skimming step three times: one for the nominal values, and twice for up and down variations. This is controlled by the ~smearVariation~ variable in the ~[JetSmearing]~ section of the configuration files for the skimming, called by default ~skim_*.cfg~.
+The value "0" corresponds to the nominal skims, "1" to the up and "-1" to the down variations.
+
 **** Job resubmission
 To resubmit jobs assigned to the ~badfiles.txt~, the user must simply issue the following command:
 
@@ -83,13 +87,20 @@ The currently most up-to-date files are:
 - ~config/mainCfg_TauTau_UL18.cfg~
   
 *** Histogram production
+
+??????????????????
+3. Check `submitHistoFiller_parallel.py`
+    4. Set options in `launchHistoFiller.py` and run it
+???????????
+
+
 To launch the production of the histograms for all channels (example):
 
 #+BEGIN_SRC shell
-for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18.cfg --njobs 20 --tag <tag>; done
+for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18.cfg --njobs 20 --tag <tag> --queue short; done
 #+END_SRC
 
-the number of jobs is by default set to 10. The ~--tag~ option can take any value; it is used solely for book keeping, and it will be used during the plotting step. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tend to complete in around 10/15 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
+the number of jobs is by default set to 10. The ~--tag~ option can take any value (but must be different for each channel!); it is used solely for book keeping, and it will be used during the plotting step. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tend to complete in at most 30 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
 
 The command will create a folder under ~/data_CMS/cms/${USER}/HHresonant_hist/<tag>/~ in which the histograms (in ROOT format), logs and copies of used configuration files are stored. To modify the output folder use the ~--outdir~ option. If no errors are present all the logs will end with: 
 
@@ -98,7 +109,25 @@ The command will create a folder under ~/data_CMS/cms/${USER}/HHresonant_hist/<t
 ... exiting
 #+END_SRC
 
-Each job produces a ROOT file containing histograms that must be merged (see the next step).
+The above command will run the production of histograms twice over the following configuration sections:
+
++ ~[merge_plots]~: to be used for plotting only, where usually DY histograms are merged, and also minor histograms into a ~other~ name.
++ ~[merge_limits]~: to be used for the limit extraction, where DY categories and minor backgrounds are kept separate
+
+Each job produces two ROOT files (~outPlots_<id>.root~ and ~outLimits_<id>.root~) containing histograms that must be merged (see the next step).
+
+
+**** Acceptance scale due to systematic variations
+The histogram producing step must be repeated, in order to consider acceptance scaling due to the up and down variations that can have effects on the acceptance (energy scale related systematics). The command above should be the same, except:
++ aim for a larger number of jobs
++ use ~--queue long~ (default) to be on the safe side
++ point to different configuration files, by default called ~mainCfg_ETau_UL18_syst_scales.cfg~ (which in turn calls ~selectionCfg_ETau_UL18_syst_scales.cfg~), and similar for the other channels
+
+For convenience, we report the command below:
+
+  #+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18_syst_scales.cfg --njobs 50 --tag <tag>; done
+#+END_SRC
 
 **** Check the jobs
 
@@ -124,14 +153,14 @@ condor_rm -name llrt3condor <username> # cancels all jobs under username
 
 *** Combine histograms
 
+  Merge all the ~outPlots_*.root~ and ~outLimits_*.root~ files, creating the ~combined_outPlots.root~ and ~combined_outLimits.root~ files in which the histograms have been analysed for, respectively, the production of the plots and the extraction of the final limits. It also runs the "harvesting" step, meant to collect the histograms from three different locations (nominal, up and down variations) into a single place.
+
 #+BEGIN_SRC shell
 for i in "E" "Mu" "Tau"; do python scripts/combineFillerOutputs.py --cfg mainCfg_${i}Tau_UL18.cfg --tag <tag>; done
 # rm outPlotter_*.root 
 #+END_SRC
 
 where ~--tag~ is the same as the tag used in the previous step. You can use ~--dir~ in case the outputs of the previous step were not stored in the default path.
-
-The above command will merge all the ~outPlotter_*.root~ files in a single one and will then create the ~analyzedOutPlotter.root~ file in which the histograms have been analysed for the post-production of the plots.
 
 *** Final plots
 To make the final plots we have to use ~makeFinalPlots.sh~:
@@ -148,6 +177,8 @@ mat
 The limit extraction is obtained via a maximum likelihood fit. [[https://arxiv.org/abs/1007.1727][This paper]] summarizes well the statistical techniques employed. The ~combine~ tool is used; you can find its documentation [[http://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/][here]].
 The legacy limit extraction was done with [[https://github.com/portalesHEP/bbtautau_res_limits][these scripts]]. Currently, a single script is able to produce all the results; it runs four steps sequentially which can be launched separately if wished (see below). The script was only tested in the scope of the /resonant/ analysis; modifications will be required for the /non-resonant/ one (scattered scripts stored under ~KLUBAnalysis/nonResonantLimits~).
 
+/Warning/: The script assumes that all categories contain the substrings "resolved" or "boosted" due to the different signal mass ranges; changing this implies minor modifications to the source code of some shell scripts.
+
 Inspect the =run_limits.py= file, namely all the variables defined at the bottom; if all looks fine, run the following:
 
 #+BEGIN_SRC shell
@@ -158,14 +189,17 @@ cd ~/CMSSW_11_1_9/src/KLUBAnalysis/resonantLimits/ # go back to the KLUB limit e
 python3 run_limits.py --dryrun # remove 'dry-run' to actually run the commands
 #+END_SRC shell
 
-/Technical note/: The KLUB frameworks uses release ~CMSSW_11_1_9~, while combine uses a different one, depending on its version. To run the following commands (most of them depending on ~combine~), you have to run ~cmsenv~ in the folder release of ~combine~, *not* on the KLUB folder
+/Technical note/: The KLUB frameworks uses release ~CMSSW_11_1_9~, while combine uses a different one, depending on its version. To run the following commands (most of them depending on ~combine~), you have to run ~cmsenv~ in the folder release of ~combine~, *not* on the KLUB folder.
 
 The above runs the following steps:
 
 **** 1. Generate datacards
-Run ~make_res_cards.sh~ which calls ~write_res_card.py~: generates the datacards per channel/category/mass point. ABCD regions for QCD estimate are generated separately. The argument ~--tag~ does *not* refer to the tag used in the histogram production; besides, it should be the same for all channels. Use the same tag throughout the limits extraction.
+Make sure the configs for the systematics are up to date. Then run ~make_res_cards.sh~ which calls the following scripts sequentially:
++ ~compute_scales.py~: calculates systematic acceptance scale factors; not yet supported (to be added soon)
++ ~prepare_histos.py~: removes negative bins from the histograms and applies the scale computed in the previous step to the ~hadd~'ed histograms of the histogram combination step (by default called ~combined_outLimits.py~). If the default is used, the output files will be called ~prepared_outLimits.py~ and will be stored in the same folder as its input. This step becomes slow when considering mHH categories (~TFile.Get()~ calls seem to scale linearly with the location of the number of histograms); you can run ~run_limits.py~ with the ~-p~ option to skip it in case you run it before.
++ ~write_res_card.py~: generates the datacards per channel/category/mass point, running on the output of the previous step. ABCD regions for QCD estimate are generated separately. The argument ~--tag~ does *not* refer to the tag used in the histogram production; besides, it should be the same for all channels. Use the same tag throughout the limits extraction.
 #+BEGIN_SRC shell
-bash make_res_cards.sh -d UL18 --channels ETau MuTau TauTau --in_tags 10Feb_ETau_UL18 10Feb_MuTau_UL18 10Feb_TauTau_UL18 --tag <tag> --var DNNoutSM_kl_1
+bash make_res_cards.sh -d UL18 --channels ETau MuTau TauTau --in_tags 10Feb_ETau_UL18 10Feb_MuTau_UL18 10Feb_TauTau_UL18 --tag <tag> --var DNNoutSM_kl_1 --cfg mainCfg_ETau_UL18.cfg mainCfg_MuTau_UL18.cfg mainCfg_TauTau_UL18.cfg
 #+END_SRC shell
 
 **** 2. Generate workspaces
@@ -176,15 +210,17 @@ bash make_workspace_res.sh --tag <tag>
 #+END_SRC shell
 
 ***** ~combine_res_categories.sh~
-Combines datacards from the 4 categories, and generates workspaces for each channel/mass point
+Combines datacards from different categories, and generates workspaces for each channel/mass point
 
 #+BEGIN_SRC shell
 # you may want to adjust the variables defined inside
 bash combine_res_channels.sh --tag <tag> --masses 250 260 --var DNNoutSM_kl_1 --signal ggFRadion --selections s1b1jresolvedInvMcut s2b0jresolvedInvMcut sboostedLLInvMcut
 #+END_SRC shell
 
+If, additionally, the ~--selections~ list is provided, it uses its elements as prefixes (just like in other scripts), making possible a more fine-grained choice of which selections to group.
+
 ***** ~combine_res_channels.sh~
-Combines datacards from all 3 channels (generally ETau, MuTau and TauTau), and generates workspaces for each category/mass point. Creates a directory called ~cards_<tag>_CombChan/~.  Supports granular category grouping (useful when defining diHiggs mass categories, for instance) via the =--selprefixes= option; all categories starting with a specific prefix are grouped together (plus grouping across all channels).
+Combines datacards from all channels (generally ETau, MuTau and TauTau), and generates workspaces for each category/mass point. Creates a directory called ~cards_<tag>_CombChan/~.  Supports granular category grouping (useful when defining diHiggs mass categories, for instance) via the =--selprefixes= option; all categories starting with a specific prefix are grouped together (plus grouping across all channels).
 
 ***** ~combine_res_all.sh~
 Combines all datacards for the period, and generates workspaces for each mass point. Creates a directory called ~cards_<tag>_All/~.
