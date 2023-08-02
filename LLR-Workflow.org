@@ -7,12 +7,16 @@ The following contains useful notes for the running of the code when the SKIMS a
 + SKIMS → they are small NTuples where only the stuff that is needed for our analysis is saved (step needed just so we do not have to deal with a big amount of memory from the BigNTuples dimension)
 + Histo files → .root files containing the histograms that are then used for the plotting, limit extraction, etc.
 
-In the following the workflow is roughly explained with a bit of detail:
+In the following the workflow is explained in detail.
 
 *** Prepare Big Ntuples
-Clone [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][this repository]] in =lxplus=. Look into branch =106X_HH_UL=, using the =NtupleProducer/test/= folder.
+Clone [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][this repository]] in =lxplus= (using release ~CMSSW_12_4_14_patch2~). Look into branch =124X_HH_UL=, using the =NtupleProducer/test/= folder.
 **** Submission with crab
-+ The datasets are in under ~NtupleProducer/test/datasets_UL18.txt~. This file is picked up by ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~.
++ The datasets are under ~NtupleProducer/test/datasets_UL18.txt~ (similar for other data periods). This file is picked up by ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~.
++ You might want to edit the script in the following places:
+  + =isMC= flag set to True/False depending on the samples being processed
+  + background MC samples potentially commented out
+  + edit =analyzer_LLR.py= with =isMC=True= if needed
 
 #+BEGIN_SRC shell
 ssh lxplus;
@@ -24,13 +28,13 @@ python2 submitAllDatasetOnCrab_LLR.py;
 #+END_SRC
 
 + Visualize progression with [[https://monit-grafana.cern.ch/d/cmsTMGlobal/cms-tasks-monitoring-globalview?orgId=11&var-user=bfontana][Grafana]] (sign in below with CERN's credentials)
-+ Submission outputs store under ~/dpm/in2p3.fr/home/cms/trivcat/store/user/${USER}/HHNtuples_res/~
++ Submission outputs store under ~root://eos.grif.fr//eos/grif/cms/llr/store/user/${USER}/HHNtuples_res/~ (access with =gfal-ls= tool)
 /Note #1:/ Make sure the =isMC= flag is the same in ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~ and ~NtupleProducer/test/analyzer_LLR.py~.
 /Note #2:/ Common CRAB commands: =crab submit= / =crab submit -d <folder>= / =crab status=
 
 *** Prepare SKIM NTuples 
 
-To launch the production of skimmed samples we use:
+To launch the production of skimmed samples we use (if you are at LLR, run =source /opt/exp_soft/cms/t3/t3setup= before):
 
 #+BEGIN_SRC shell
 bash scripts/submit_skims_UL18.sh -t <some_tag> --user bfontana
@@ -40,12 +44,20 @@ this calls ~scripts/makeListOnStorage.py~ (input files definition) and ~scripts/
 The configuration file is ~config/skims_UL18.cfg~ file (you may need to change some of its parameters).
 
 One can add the option =-n= to avoid producing input files lists if one is sure they are up-to-date. All options can be inspected with =-h=. One can comment out some samples in the script to avoid skimming over all the samples.
-Two text files are created (unless empty) automatically: ~goodfiles.txt~ and ~badfile.txt~. There the list of "good" or "bad/corrupted" files is stored, defined according to ~scripts/check_outputs.py~ (called within ~scripts/skimNtuple.py~). The list of "good" files is used in subsequent analysis steps. This additional step avoids crashes due to corrupted skimmed files.
+Two text files are created (unless empty) automatically: ~goodfiles.txt~ and ~badfiles.txt~. There the list of "good" or "bad/corrupted" files is stored, defined according to ~scripts/check_outputs.py~ (called within ~scripts/skimNtuple.py~). The list of "good" files is used in subsequent analysis steps. This additional step avoids crashes due to corrupted skimmed files.
+One can understand the reason for the crashes by looking at the files under the ~logs/~ or ~live_logs/~ directories (~*.err~, ~*.out~ and ~*.log~), where their ids match the ones listed in ~good/badfiles.txt~.
+
 _Note_: Some logic (a simple lock, transparent to the user) was implemented to ensure no race condition happens when jobs write to the same text files.
 
 **** Systematic variations
 Ones needs to run the skimming step three times: one for the nominal values, and twice for up and down variations. This is controlled by the ~smearVariation~ variable in the ~[JetSmearing]~ section of the configuration files for the skimming, called by default ~skim_*.cfg~.
 The value "0" corresponds to the nominal skims, "1" to the up and "-1" to the down variations.
+
+When the skims are prepared we have to run the calculation of the systematics on them. The process is exactly the same, but this time we run:
+
+#+BEGIN_SRC shell
+source scripts/submit_syst<year>.sh
+#+END_SRC
 
 **** Job resubmission
 To resubmit jobs assigned to the ~badfiles.txt~, the user must simply issue the following command:
@@ -55,12 +67,6 @@ bash scripts/submit_skims_UL18.sh -t <some_tag> --resubmit
 #+END_SRC
 
 where the tag must be the same used in the original submission. New log files are named appropriately, so to make it clear they correspond to resubmitted jobs. Old logs are not lost. The user can resubmit the jobs as many times as needed, and the most recent ~badfiles.txt~ (with a slightly different name) is picked as input.
-
-When the skims are prepared we have to run the calculation of the systematics on them. The process is exactly the same, but this time we run:
-
-#+BEGIN_SRC shell
-source scripts/submit_syst<year>.sh
-#+END_SRC
 
 *** Fill cfg of the samples
 
@@ -73,7 +79,7 @@ We fill the ~selectionCfg_*.cfg~ with all the selection criteria that are decide
 - ~config/selectionCfg_ETau_UL18_template.cfg~
 - ~config/selectionCfg_MuTau_UL18_template.cfg~
 - ~config/selectionCfg_TauTau_UL18_template.cfg~
-
+  
 *** Fill main cfg
 We fill the ~mainCfg_*.cfg~ file in which we have to specify:
 1) the samples to be included (here we have to use the aliases defined inside the ~samplesCfg_*.cfg~ file). The samples to be specified are data, signal and background
@@ -88,10 +94,11 @@ The currently most up-to-date files are:
   
 *** Histogram production
 
-??????????????????
+=================
+# to be done
 3. Check `submitHistoFiller_parallel.py`
     4. Set options in `launchHistoFiller.py` and run it
-???????????
+=================
 
 
 To launch the production of the histograms for all channels (example):
@@ -115,7 +122,6 @@ The above command will run the production of histograms twice over the following
 + ~[merge_limits]~: to be used for the limit extraction, where DY categories and minor backgrounds are kept separate
 
 Each job produces two ROOT files (~outPlots_<id>.root~ and ~outLimits_<id>.root~) containing histograms that must be merged (see the next step).
-
 
 **** Acceptance scale due to systematic variations
 The histogram producing step must be repeated, in order to consider acceptance scaling due to the up and down variations that can have effects on the acceptance (energy scale related systematics). The command above should be the same, except:
@@ -153,16 +159,19 @@ condor_rm -name llrt3condor <username> # cancels all jobs under username
 
 *** Combine histograms
 
-  Merge all the ~outPlots_*.root~ and ~outLimits_*.root~ files, creating the ~combined_outPlots.root~ and ~combined_outLimits.root~ files in which the histograms have been analysed for, respectively, the production of the plots and the extraction of the final limits. It also runs the "harvesting" step, meant to collect the histograms from three different locations (nominal, up and down variations) into a single place.
+  Merge all the ~outPlots_*.root~ and ~outLimits_*.root~ files, creating the ~combined_outPlots.root~ and ~combined_outLimits.root~ files in which the histograms have been analysed for, respectively, the production of the plots and the extraction of the final limits.
+  It also runs the "harvesting" step, meant to collect the histograms from three different locations (nominal, up and down variations) into a single place. UPDATE: THE HARVESTING STEP IS CURRENTLY COMMENTED OUT!!!!!
 
 #+BEGIN_SRC shell
+cmsenv
 for i in "E" "Mu" "Tau"; do python scripts/combineFillerOutputs.py --cfg mainCfg_${i}Tau_UL18.cfg --tag <tag>; done
-# rm outPlotter_*.root 
+rm <storage>/outPlotter_*.root #optional
 #+END_SRC
 
 where ~--tag~ is the same as the tag used in the previous step. You can use ~--dir~ in case the outputs of the previous step were not stored in the default path.
 
 *** Final plots
+This step is not strictly required to produce the final results; it is however useful to visualize signal, background and data distributions, including the variables that will be later fitted.
 To make the final plots we have to use ~makeFinalPlots.sh~:
 #+BEGIN_SRC shell
 for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s baseline --cfg mainCfg_${i}Tau_UL18.cfg --nodata --nosig; done
@@ -230,3 +239,78 @@ Combines all datacards for the period, and generates workspaces for each mass po
 
 **** 4. ~plotSimple_resMass.py~
 Plots final limits taking the log files from the previous step as input. Also supports channels and/or categories plot overlays via the =--mode= option, specifically the =overlay_channels= and =overlay_selections= flags.
+
+*** DY systematics (under development)
+#+BEGIN_SRC shell
+mkdir myinference
+cd myinference
+#+END_SRC
+
++ Download the ~inference~ package ([[https://gitlab.cern.ch/hh/tools/inference#hh-inference-tools][source]]):
+#+BEGIN_SRC shell
+git clone --recursive ssh://git@gitlab.cern.ch:7999/hh/tools/inference.git
+cd inference
+source setup.sh
+law index --verbose
+#+END_SRC
+
++ Create a folder for the cards to be produced (to be run inside ~inference/~)
+#+BEGIN_SRC shell
+cd ..
+mkdir cards
+cd cards
+# copy the cards produced by KLUB
+cd ../inference
+#+END_SRC
+
++ Run in parallel using "stack_DY" and "remove unused shapes" (they modify the datacard files, hence copying them before!)
+#+BEGIN_SRC shell
+python stack_and_clean_eTau.py
+python stack_and_clean_muTau.py
+python stack_and_clean_tauTau.py
+#+END_SRC
+
+*** ttbar Scale Factors
+This section is be run independently from the bulk of the analysis. It follows what was done for the non-resonant analysis (see section 7.3 of AN-18-121). From a technical point of view it uses many of the histogramming and data preparation scripts done for the resonant analysis.
+**** Produce histograms
+Just like for the standard workflow, but using dedicated configuration files:
+#+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_ttCR_UL18.cfg --njobs 30 --tag ttSF_${i}Tau --queue short; done
+#+END_SRC
+When defining ~--tag~, please keep the =<string>_<channel>= structure. It is used by the next scripts.
+This step produces output files for histogramming and limit extraction, with the exact same structure as in the standard analysis, using a dedicated ttbar control region defined in the ~selectionCfg_*_ttCR_*.cfg~  files. Since few selections are applied (the ttbar control and signal regions), this step runs very quickly (~ 5 minutes).
+Make sure all the variables you store in histograms have the same binning across channels, otherwise it will not be possible to merge them later on.
+
+**** Combine histograms
+Again very similar to the standard workflow, runs quickly on the local machine:
+#+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do python scripts/combineFillerOutputs.py --cfg mainCfg_${i}Tau_ttCR_UL18.cfg --tag ttSF_${i}Tau; done
+#+END_SRC
+
+**** Plotting
+Just like in the analysis flow:
+#+BEGIN_SRC shell
+for i in "E" "Mu" "Tau"; do bash scripts/makeFinalPlots.sh -t <tag> -c ${i}Tau -s ttCR_invMcut --cfg mainCfg_${i}Tau_ttCR_UL18.cfg --nosig; done
+#+END_SRC
+You might have to change the encoded variables depending on how many you included in the histograms.
+
+**** Datacard writing and Fitting
+We want to obtain datacards for the control region (CR) and for CR+SR (validation). The fit is done automatically and the result will be printed on screen (~rate_TT~).
+#+BEGIN_SRC shell
+cd ~/CMSSW_11_3_4/src/HiggsAnalysis/CombinedLimit/ # CMSSW release used by combine v9.0.0
+cmsenv # pick up all combine commands
+cd ~/CMSSW_11_1_9/src/KLUBAnalysis/ # go back to KLUB
+
+bash scripts/ttSF_fit.sh --tag ttSF -d UL18 -p --dryrun
+#+END_SRC
+Remove ~--dryrun~ if you are sure your options are correct. Notice that ~--tag~ does not include the channel.
+**** Apply ttSF in the analysis
+This is done at the level of the histogram combination. Simple run the following, specifying the tags of the full analysis (which were the inputs to the ttbar scale factor scripts). In this example the SF is 0.758.
+#+BEGIN_SRC shell
+# combine ETau histograms with fixed ttbar
+for i in "E"; do python scripts/combineFillerOutputs.py --cfg mainCfg_${i}Tau_UL18.cfg --tag SomeTag_${i}Tau --moreTT 0.785; done
+
+# plot the histograms
+for i in "E"; do bash scripts/makeFinalPlots.sh -t SFCheck_${i}Tau_2d -c ${i}Tau -s baselineInvMcut --cfg mainCfg_${i}Tau_UL18.cfg --nosig --moreTT 0.785; done
+#+END_SRC
+The command line option ~--moreTT~ allows to test several values without changing the main tag.
