@@ -10,7 +10,7 @@ The following contains useful notes for the running of the code when the SKIMS a
 In the following the workflow is explained in detail.
 
 *** Prepare Big Ntuples
-Clone [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][this repository]] in =lxplus= (using release ~CMSSW_12_4_14_patch2~). Look into branch =124X_HH_UL=, using the =NtupleProducer/test/= folder.
+Clone [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][this repository]] in =lxplus= (using release ~CMSSW_10_6_29~). Look into branch =106X_HH_UL=, under the =LLRHiggsTauTau/NtupleProducer/test/= folder.
 **** Submission with crab
 + The datasets are under ~NtupleProducer/test/datasets_UL18.txt~ (similar for other data periods). This file is picked up by ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~.
 + You might want to edit the script in the following places:
@@ -22,6 +22,7 @@ Clone [[https://github.com/LLRCMS/LLRHiggsTauTau/tree/106X_HH_UL][this repositor
 ssh lxplus;
 cd CMSSW_10_6_29/src/;
 cmsenv;
+scr;
 cd LLRHiggsTauTau/NtupleProducer/test/;
 source /cvmfs/cms.cern.ch/crab3/crab.sh;
 python2 submitAllDatasetOnCrab_LLR.py;
@@ -32,12 +33,18 @@ python2 submitAllDatasetOnCrab_LLR.py;
 /Note #1:/ Make sure the =isMC= flag is the same in ~NtupleProducer/test/submitAllDatasetOnCrab_LLR.py~ and ~NtupleProducer/test/analyzer_LLR.py~.
 /Note #2:/ Common CRAB commands: =crab submit= / =crab submit -d <folder>= / =crab status=
 
+**** Resubmission of failed jobs
+Assuming the tag is "Aug2023", one can resubmit all failed jobs with the one-liner:
+#+BEGIN_SRC shell
+for i in $(ll crab3_MC_Aug2023/ | awk '/crab_/ {print $9}'); do crab resubmit crab3_MC_Aug2023/$i; done
+#+END_SRC
+
 *** Prepare SKIM NTuples 
 
 To launch the production of skimmed samples we use (if you are at LLR, run =source /opt/exp_soft/cms/t3/t3setup= before):
 
 #+BEGIN_SRC shell
-bash scripts/submit_skims_UL18.sh -t <some_tag> --user bfontana
+bash scripts/submit_skims.sh -t <some_tag> --user bfontana
 #+END_SRC
 
 this calls ~scripts/makeListOnStorage.py~ (input files definition) and ~scripts/skimNtuple.py~ (skimming job submission) per sample.
@@ -68,17 +75,20 @@ bash scripts/submit_skims_UL18.sh -t <some_tag> --resubmit
 
 where the tag must be the same used in the original submission. New log files are named appropriately, so to make it clear they correspond to resubmitted jobs. Old logs are not lost. The user can resubmit the jobs as many times as needed, and the most recent ~badfiles.txt~ (with a slightly different name) is picked as input.
 
+*** Add final discriminant DNN branch
++ Described [[https://github.com/JohanWulff/hbt_klub_inference/tree/master#readme][here]], currently using release ~CMSSW_12_2_4~
++ Predictions from Johan stored [[https://cernbox.cern.ch/files/spaces/eos/user/j/jowulff/res_HH/Condor_out/predictions_individual][here]] (=/eos/home-j/jowulff/res_HH/Condor_out/predictions_individual/2017/nonparam_baseline/=)
 *** Fill cfg of the samples
 
 We fill the file ~config/sampleCfg_*.cfg~ with the paths to the various directories containing the SKIM NTuples. 
 + The most recent file is ~config/sampleCfg_UL18.cfg~
-
+  
 *** Fill cfg of selections
 
 We fill the ~selectionCfg_*.cfg~ with all the selection criteria that are decided (the weights are set in this config file). The currently most up-to-date files are:
-- ~config/selectionCfg_ETau_UL18_template.cfg~
-- ~config/selectionCfg_MuTau_UL18_template.cfg~
-- ~config/selectionCfg_TauTau_UL18_template.cfg~
+- ~config/selectionCfg_ETau_UL18.cfg~
+- ~config/selectionCfg_MuTau_UL18.cfg~
+- ~config/selectionCfg_TauTau_UL18.cfg~
   
 *** Fill main cfg
 We fill the ~mainCfg_*.cfg~ file in which we have to specify:
@@ -104,7 +114,7 @@ The currently most up-to-date files are:
 To launch the production of the histograms for all channels (example):
 
 #+BEGIN_SRC shell
-for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18.cfg --njobs 20 --tag <tag> --queue short; done
+for i in "E" "Mu" "Tau"; do python scripts/submitHistoFiller.py --cfg config/mainCfg_${i}Tau_UL18.cfg --njobs 50 --tag <tag>_${i}Tau --queue short; done
 #+END_SRC
 
 the number of jobs is by default set to 10. The ~--tag~ option can take any value (but must be different for each channel!); it is used solely for book keeping, and it will be used during the plotting step. More jobs means more output file and quicker individual jobs (up to the availability of the cluster); 20 jobs tend to complete in at most 30 minutes. The data used corresponds to what was defined on the ~sampleCfg_*.cfg~ file. 
@@ -124,7 +134,7 @@ The above command will run the production of histograms twice over the following
 Each job produces two ROOT files (~outPlots_<id>.root~ and ~outLimits_<id>.root~) containing histograms that must be merged (see the next step).
 
 **** Acceptance scale due to systematic variations
-The histogram producing step must be repeated, in order to consider acceptance scaling due to the up and down variations that can have effects on the acceptance (energy scale related systematics). The command above should be the same, except:
+The histogram producing step must be repeated, in order to consider acceptance scaling due to the up and down variations that can have effects on the acceptance (energy scale related systematics). The command above should be the same, except: 
 + aim for a larger number of jobs
 + use ~--queue long~ (default) to be on the safe side
 + point to different configuration files, by default called ~mainCfg_ETau_UL18_syst_scales.cfg~ (which in turn calls ~selectionCfg_ETau_UL18_syst_scales.cfg~), and similar for the other channels
@@ -183,6 +193,8 @@ Some variables are hard-coded, like which variables to plot (they match the vari
 The plots are copied from their local storage to =https://${EOS_USER}}.web.cern.ch/${EOS_USER}/HH_Plots/${TAG}/${CHANNEL}/${BASELINE}/=. With some minor html/php definitions you will manage to see the plots in your browser.
 mat
 *** Limits extraction with datacards
+
+
 The limit extraction is obtained via a maximum likelihood fit. [[https://arxiv.org/abs/1007.1727][This paper]] summarizes well the statistical techniques employed. The ~combine~ tool is used; you can find its documentation [[http://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/][here]].
 The legacy limit extraction was done with [[https://github.com/portalesHEP/bbtautau_res_limits][these scripts]]. Currently, a single script is able to produce all the results; it runs four steps sequentially which can be launched separately if wished (see below). The script was only tested in the scope of the /resonant/ analysis; modifications will be required for the /non-resonant/ one (scattered scripts stored under ~KLUBAnalysis/nonResonantLimits~).
 
@@ -192,6 +204,7 @@ Inspect the =run_limits.py= file, namely all the variables defined at the bottom
 
 #+BEGIN_SRC shell
 cd ~/CMSSW_11_3_4/src/HiggsAnalysis/CombinedLimit/ # CMSSW release used by combine v9.0.0
+# you might have to install Combine Tool for the impacts, see http://cms-analysis.github.io/HiggsAnalysis-CombinedLimit/#combine-tool
 cmsenv # pick up all combine commands
 cd ~/CMSSW_11_1_9/src/KLUBAnalysis/resonantLimits/ # go back to the KLUB limit extraction folder, in this case the resonant one; do NOT run 'cmsenv'
 # adjust the variables defined inside run_limits.py
@@ -240,7 +253,19 @@ Combines all datacards for the period, and generates workspaces for each mass po
 **** 4. ~plotSimple_resMass.py~
 Plots final limits taking the log files from the previous step as input. Also supports channels and/or categories plot overlays via the =--mode= option, specifically the =overlay_channels= and =overlay_selections= flags.
 
-*** DY systematics (under development)
+*** Final combination
+Run =run_limits= as explained in the previous step, adding the ~-c~ flag.
+
+Datacards for individual data periods are stored in:
++ 2016 w/ DNN: =/eos/user/d/dzuolo/preliminaryResults_2016_25Oct2023=
+  + tag: ~25Oct2023_newBigNtuples_forLimits_UL2016_legacyCategories~
++ 2016 APV w/ DNN: =/eos/user/d/dzuolo/preliminaryResults_2016APV_25Oct2023=
+  + tag: ~24Oct2023_newBigNtuples_bTagReshapeSF_forLimits_UL2016APV_legacyCategories~
++ 2016 w/ KinFit: =/eos/user/d/dzuolo/preliminaryResults_2016_25Oct2023_HHKinMass=
+  tag: ~25Oct2023_newBigNtuples_forLimits_HHMass_UL2016_legacyCategories~
++ 2016 APV w/ KinFit: =/eos/user/d/dzuolo/preliminaryResults_2016APV_25Oct2023_HHKinMass=
+  + tag: ~18Oct2023_newBigNtuples_forLimits_HHMass_UL2016APV_legacyCategories~
+*** DY systematics (not being used)
 #+BEGIN_SRC shell
 mkdir myinference
 cd myinference
